@@ -1,4 +1,5 @@
 /* Dashboard de proyectos comunales del Zulia. Lógica: filtros, gráficos, mapa (Leaflet) y tabla. Los datos están en js/data.js */
+const DIR=window.DIRECTORIO||{};
 const D=window.DASH_DATA,L=D.L,R=D.rows,E=D.E,G=L.grp,PS=20;
 const IX={mun:0,parr:1,com:11,tipo:3,cons:4,transf:5,cat:6,grp:7};
 const F={mun:-1,parr:-1,com:-1,cons:-1,transf:-1,cat:-1,grp:-1,tipo:-1};let q='',page=0,PROD=false;
@@ -23,7 +24,7 @@ function bars(el,key,sort){
 }
 function render(){
  const A=filt(null),n=A.length,cnt=Array(7).fill(0);A.forEach(r=>cnt[r[7]]++);
- const com=new Set(A.map(r=>r[11])).size;
+ const com=nCom(A);
  $('kp').innerHTML=[[fmt(n),'proyectos'],[pct(cnt[0]+cnt[1],n)+'%','culminados ('+fmt(cnt[0]+cnt[1])+')'],[fmt(com),'comunas y circuitos'],[fmt(new Set(A.filter(r=>E[r[11]][8]).map(r=>r[11])).size),'agroproductivas'],[fmt(cnt[2]+cnt[3]),'con avance parcial o en ejecución'],[fmt(cnt[5]),'no iniciados sin recursos']].map(x=>`<div><span class="num">${x[0]}</span><span>${x[1]}</span></div>`).join('');
  const gb=filt('grp'),gc=Array(7).fill(0);gb.forEach(r=>gc[r[7]]++);
  $('hero').innerHTML=A.length?cnt.map((v,g)=>v?`<i style="flex:${v};background:var(--g${g})" title="${e(G[g])}: ${v}"></i>`:'').join(''):'';
@@ -92,6 +93,21 @@ function prodBars(){
  const o=c.map((n,i)=>[i,n]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]),mx=Math.max(...o.map(x=>x[1]),1);
  $('bProd').innerHTML=o.length?`<p class="sub">${pr.length} comunas agroproductivas en la selección.</p>`+o.map(([i,n])=>`<div class="br"><span class="bl">${e(T[i])}</span><div class="bt"><div class="bs" style="width:${n/mx*100}%"><i style="flex:1;background:var(--prod)"></i></div></div><span class="bn">${n}</span></div>`).join(''):'<p class="empty">No hay comunas agroproductivas en esta selección.</p>';
 }
+function nCom(A){const anyF=['cons','cat','transf','grp','tipo'].some(k=>F[k]>=0)||q;return anyF?new Set(A.map(r=>r[11])).size:E.filter((x,i)=>(F.mun<0||x[1]===F.mun)&&(F.parr<0||x[2]===F.parr)&&(F.com<0||i===F.com)&&(!PROD||x[8])).length}
+function comunaList(c){
+ const en=E[c],pt=en[10]||[],by=Array.from({length:8},()=>[]);
+ R.forEach(r=>{if(r[11]===c)by[r[4]].push(r)});
+ let h='<h4>Participación y proyectos por consulta</h4><div class="cl">';
+ L.cons.forEach((nm,k)=>{const p=pt[k],rs=by[k],part=p?`<b>${fmt(p)}</b> participantes`:'<b class="np">No participó</b>';
+  const body=rs.length?rs.map(r=>`<div class="pj2"><i style="background:var(--g${r[7]})"></i><span>${e(r[9])}<small>${e(L.det[r[8]])} · ${e(L.cat[r[6]])}</small></span></div>`).join(''):`<div class="pj2 none">${p?'Participó, sin proyecto registrado':'No participó: no corresponde proyecto'}</div>`;
+  const warn=rs.length&&!p?'<div class="rv">Revisar: tiene proyecto pero no registra participación</div>':'';
+  h+=`<div class="ci"><div class="ch"><span>${e(nm)}</span><span>${part}</span></div>${body}${warn}</div>`});
+ h+='</div><h4>Contacto de la Sala de Gobierno Popular</h4>';
+ const ct=DIR[en[7]];
+ if(ct&&(ct[0]||ct[1]||ct[2])){const tel=ct[1]?ct[1].split(' / ').map(t=>{const d=t.replace(/\D/g,'').replace(/^0/,'');return d.length>=10?`<a href="tel:+58${d}">${e(t)}</a>`:e(t)}).join(' · '):'Sin teléfono registrado';
+  h+=`<div class="ct"><div><span>Responsable</span>${e(ct[0]||'Sin nombre registrado')}</div><div><span>Teléfono</span>${tel}</div><div><span>Dirección</span>${e(ct[2]||'Sin dirección registrada')}</div></div>`}
+ else h+='<p class="sub">Sin datos de contacto en el directorio.</p>';
+ return h}
 function topList(m,lab,n,col){const a=[...m].sort((x,y)=>y[1]-x[1]);return a.slice(0,n).map(([i,c])=>`<span>${col?`<b style="background:var(--g${i})"></b>`:''}${e(lab(i))}</span><span>${fmt(c)}</span>`).join('')}
 function ficha(A,by){
  const cn=(ix)=>{const m=new Map();A.forEach(r=>m.set(r[ix],(m.get(r[ix])||0)+1));return m};
@@ -99,18 +115,20 @@ function ficha(A,by){
  if(F.com>=0){const x=E[F.com];ti=x[0];pa=`${L.mun[x[1]]} › ${L.parr[x[2]]} · ${L.tipo[x[3]]}`}
  else if(F.parr>=0){ti='Parroquia '+L.parr[F.parr];pa='Municipio '+L.mun[L.pmun[F.parr]]}
  else if(F.mun>=0){ti='Municipio '+L.mun[F.mun];pa='Estado Zulia'}else{ti='Estado Zulia';pa='Todos los municipios'}
- const cE=new Set(A.map(r=>r[11])).size,cC=cn(4).size;
+ const cE=nCom(A),cC=cn(4).size;
  let ex='';
  if(F.com>=0){const x=E[F.com];ex=x[4]==null?'<p class="sub">Esta comuna no tiene coordenadas en el Excel de ubicaciones.</p>':`<p class="sub">Código SITUR ${e(x[6])}. Coordenadas ${x[4]}, ${x[5]}. <a href="https://www.openstreetmap.org/?mlat=${x[4]}&mlon=${x[5]}#map=15/${x[4]}/${x[5]}" target="_blank" rel="noopener">Ver en OpenStreetMap</a></p>`}
  const sc=E.map((x,i)=>i).filter(i=>(F.mun<0||E[i][1]===F.mun)&&(F.parr<0||E[i][2]===F.parr)&&(F.com<0||i===F.com)),pr=sc.filter(i=>E[i][8]);
+ let wr='';
+ if(F.com>=0){const cc=new Map();R.forEach(r=>{if(r[11]===F.com)cc.set(r[4],(cc.get(r[4])||0)+1)});const rp=[...cc].filter(x=>x[1]>1);if(rp.length)wr=`<p class="warn">Revisar en el Excel original: esta comuna tiene más de un proyecto en ${rp.map(([i,n])=>e(L.cons[i])+' ('+n+')').join(', ')}.</p>`}
  let pl='';
  if(F.com>=0){pl=E[F.com][8]?`<h4>Vocación productiva</h4><p class="prodtx">${e(E[F.com][8])}</p>`:''}
  else if(F.mun>=0){pl=`<h4>Comunas agroproductivas de este ${F.parr>=0?'territorio':'municipio'} (${pr.length})</h4>`+(pr.length?'<div class="ml scr2">'+pr.sort((a,b)=>E[a][0].localeCompare(E[b][0],'es')).map(i=>`<span><button class="bl" data-k="com" data-i="${i}">${e(E[i][0])}</button><small>${e(L.parr[E[i][2]])}: ${e(E[i][8])}</small></span><span>${E[i][4]==null?'sin punto':''}</span>`).join('')+'</div>':'<p class="sub">No hay comunas agroproductivas en el Excel para esta selección.</p>')}
  else{const m=new Map();pr.forEach(i=>m.set(E[i][1],(m.get(E[i][1])||0)+1));pl='<h4>Municipios con más comunas agroproductivas</h4><div class="ml">'+[...m].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([i,c])=>`<span><button class="bl" data-k="mun" data-i="${i}">${e(L.mun[i])}</button></span><span>${c}</span>`).join('')+'</div>'}
  let lst;
- if(F.com>=0){lst='<h4>Proyectos de esta comuna</h4><div class="ml">'+A.slice(0,12).map(r=>`<span><b style="background:var(--g${r[7]})"></b>${e(r[9])}</span><span>${e(L.cons[r[4]])}</span>`).join('')+'</div>'+(A.length>12?`<p class="sub">y ${A.length-12} más en la tabla de detalle.</p>`:'')}
+ if(F.com>=0){lst=comunaList(F.com)}
  else{lst='<h4>Comunas con más proyectos</h4><div class="ml">'+[...cn(11)].sort((x,y)=>y[1]-x[1]).slice(0,8).map(([i,c])=>`<span><button class="bl" data-k="com" data-i="${i}">${e(E[i][0])}</button></span><span>${fmt(c)}</span>`).join('')+'</div>'}
- $('fh').innerHTML=`<h3>${e(ti)}</h3><div class="path">${e(pa)}</div>${ex}<div class="mk"><div><span class="num">${fmt(A.length)}</span><span>proyectos</span></div><div><span class="num">${fmt(cE)}</span><span>comunas y circuitos</span></div><div><span class="num">${cC}</span><span>consultas</span></div><div><span class="num" style="color:var(--prod)">${pr.length}</span><span>agroproductivas</span></div></div>${pl}${lst}`;
+ $('fh').innerHTML=`<h3>${e(ti)}</h3><div class="path">${e(pa)}</div>${ex}${wr}<div class="mk"><div><span class="num">${fmt(A.length)}</span><span>proyectos</span></div><div><span class="num">${fmt(cE)}</span><span>comunas y circuitos</span></div><div><span class="num">${cC}</span><span>consultas</span></div><div><span class="num" style="color:var(--prod)">${pr.length}</span><span>agroproductivas</span></div></div>${pl}${lst}`;
 }
 $('za').onclick=()=>{gsig='';Object.keys(F).forEach(k=>F[k]=-1);q='';$('q').value='';PROD=false;$('prodchk').checked=false;page=0;render();if(lmap)lmap.setView([10.4,-71.6],8)};
 $('mlg').innerHTML='<b>Estado de avance (color)</b>'+G.map((g,i)=>`<span><i style="background:var(--g${i})"></i>${e(g)}</span>`).join("")+'<span><i class="ring"></i>Comuna agroproductiva (anillo)</span>';

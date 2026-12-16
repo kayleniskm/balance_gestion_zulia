@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proyectos comunales del Zulia por consulta</title>
+<meta name="description" content="Tablero interactivo con el mapa de las comunas del estado Zulia y sus proyectos por consulta, categoría, transformación y estado de avance.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%8A%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="css/styles.css?v=2">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+</head>
+<body>
+<header>
+<h1>Proyectos comunales del Zulia por consulta</h1>
+<p>Consolidado de los 21 municipios: consultas nacionales de proyectos 2024, 2025 y 2026. Filtra arriba o haz clic en cualquier barra para explorar.</p>
+</header>
+<div class="bar" id="bar"></div>
+<main>
+<div class="pn"><div class="kp" id="kp"></div></div>
+<div class="pn maps"><div class="mh"><h2>Mapa de comunas del Zulia</h2><p>Cada punto es una comuna o circuito; su color es el estado de avance más frecuente y su tamaño, el número de proyectos. Los anillos violeta marcan las comunas agroproductivas. Clic en un punto o en un municipio para ver su ficha. Usa los botones + y −, o la rueda, para acercar; arrastra para moverte.</p></div>
+<div class="mapg"><div><div class="mapw"><div id="map" role="region" aria-label="Mapa con las comunas del Zulia"></div><div class="mlg" id="mlg"></div><div class="mc"><button id="za">Ver todo el Zulia</button></div></div><p class="mnote" id="mnote"></p></div><div class="fh" id="fh"></div></div></div>
+
+<div class="pn"><h2>Estado de avance</h2><p class="sub">Cada tramo es la parte de proyectos en ese estado. Clic en un estado para filtrar.</p><div class="hero" id="hero"></div><div class="lg" id="lg"></div></div>
+<div class="grid">
+<div class="pn"><h2>Por consulta</h2><p class="sub">Proyectos por ronda de consulta.</p><div id="bCons"></div></div>
+<div class="pn"><h2>Por categoría</h2><p class="sub">De mayor a menor número de proyectos.</p><div id="bCat" class="scr"></div></div>
+<div class="pn"><h2>Por municipio</h2><p class="sub">De mayor a menor número de proyectos.</p><div id="bMun" class="scr"></div></div>
+<div class="pn"><h2>Qué producen las comunas agroproductivas</h2><div id="bProd"></div></div>
+<div class="pn"><h2>Por transformación</h2><p class="sub">Eje al que pertenece cada proyecto.</p><div id="bTr"></div></div>
+</div>
+<div class="pn"><h2>Detalle de proyectos</h2><p class="sub" id="tcount"></p><div class="tw" id="tbl"></div><div class="pg" id="pg"></div></div>
+<p class="note" id="note"></p>
+</main>
+<script src="js/data.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
+</body>
+</html>
